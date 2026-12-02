@@ -1,70 +1,60 @@
-# Group 3 Training Task — Convex Optimization, SVM & Portfolio Allocation
+# Convex Optimization Experiments (SVM & Markowitz)
 
-This repository contains the implementation and experimental results for **Task 2** and **Task 3** of the Group 3 Convex Optimization training assignment.
+Clean `CVXPY` implementations of two Convex Quadratic Programs:
 
-## Repository Structure
+1. **Primal Soft-Margin SVM (`svm_experiment.py`)** on the Wisconsin Breast Cancer dataset (`mean radius` & `mean concave points`), benchmarked directly against scikit-learn's `LinearSVC`.
+2. **Markowitz Mean-Variance Portfolio (`portfolio_experiment.py`)** across five ETF asset classes (`SPY`, `EFA`, `AGG`, `TLT`, `GLD`), enforcing exact budget allocation (`sum(w) == 1`) and long-only (`w >= 0`) constraints.
+
+All plotting code is isolated in `plotting.py` so the core optimization scripts remain concise and readable.
+
+## Project Layout
 
 ```text
-.
-├── task2_svm_benchmark.py              # Primal Soft-Margin SVM (CVXPY) vs. scikit-learn LinearSVC
-├── task3_markowitz.py                  # Long-Only Markowitz Mean-Variance QP (CVXPY)
-├── results/
-│   ├── task2_decision_boundaries.png
-│   ├── task2_hyperparameter_analysis.png
-│   ├── task3_efficient_frontier.png
-│   └── task3_allocation_tradeoff.png
+├── svm_experiment.py        # Core Soft-Margin SVM QP & LinearSVC benchmark
+├── portfolio_experiment.py  # Core Markowitz Mean-Variance QP & frontier sweep
+├── plotting.py              # Figure generation helpers
+├── figures/                 # Generated comparison & trade-off plots
 └── requirements.txt
 ```
 
-## Setup & Execution
+## Run
 
 ```bash
 pip install -r requirements.txt
-python task2_svm_benchmark.py
-python task3_markowitz.py
+python svm_experiment.py
+python portfolio_experiment.py
 ```
 
 ---
 
-## Task 2: Primal Soft-Margin SVM (CVXPY vs. `LinearSVC`)
+## 1. Soft-Margin SVM Benchmark
 
-Formulates the Primal Soft-Margin SVM as a Convex Quadratic Program:
+Trained on standardized Breast Cancer features (`train=426`, `test=143`) across penalties $C \in \{0.1, 0.5, 1, 10, 100\}$:
 
-$$\min_{w, b, \xi} \frac{1}{2}\|w\|_2^2 + C \sum_{i=1}^n \xi_i \quad \text{s.t.} \quad y_i(w^T x_i + b) \ge 1 - \xi_i,\ \xi_i \ge 0$$
+| $C$ | CVXPY Status | Duality Gap | `LinearSVC` Converged | $\|\Delta w\|_2$ | $|\Delta b|$ | Margin | Test Acc (CVXPY / SVC) |
+|---:|---|---:|:---:|---:|---:|---:|---:|
+| `0.1` | `optimal` | `4.80e-09` | `True` | `1.22e-02` | `1.51e-02` | `1.3178` | `92.31%` / `92.31%` |
+| `0.5` | `optimal` | `1.20e-07` | `True` | `3.27e-02` | `2.90e-03` | `1.0108` | `92.31%` / `92.31%` |
+| `1`   | `optimal` | `1.17e-07` | `True` | `1.39e-09` | `3.92e-10` | `0.9754` | `92.31%` / `92.31%` |
+| `10`  | `optimal` | `2.56e-08` | `True` | `2.46e-10` | `2.66e-10` | `0.9080` | `92.31%` / `92.31%` |
+| `100` | `optimal` | `9.03e-06` | `True` | `5.73e-09` | `1.19e-09` | `0.9069` | `92.31%` / `92.31%` |
 
-and benchmarks against `sklearn.svm.LinearSVC(loss='hinge')` on a standardized 2D classification dataset ($n_{\text{train}}=165$, $n_{\text{test}}=55$).
-
-### Convergence & Hyperparameter Sweep Summary
-
-| $C$ | CVXPY Status (`CLARABEL`) | Duality Gap | `LinearSVC` Converged | $\|\Delta w\|_2$ | Test Acc (CVXPY vs. SVC) |
-|---:|---|---:|:---:|---:|---:|
-| `0.01` | `optimal` (8 iters) | `1.82e-10` | `True` (17 iters) | `1.103e-02` | `92.73%` vs. `92.73%` |
-| `0.1`  | `optimal` (9 iters) | `1.35e-10` | `True` (25 iters) | `8.953e-04` | `94.55%` vs. `94.55%` |
-| `1.0`  | `optimal` (10 iters) | `9.47e-09` | `True` (555 iters) | `1.100e-09` | `92.73%` vs. `92.73%` |
-| `10.0` | `optimal` (11 iters) | `1.02e-07` | `True` (613 iters) | `2.479e-10` | `94.55%` vs. `94.55%` |
-| `100.0`| `optimal` (13 iters) | `5.38e-06` | `True` (940 iters) | `2.742e-09` | `92.73%` vs. `92.73%` |
-
-![Decision Boundaries](results/task2_decision_boundaries.png)
-![Hyperparameter Analysis](results/task2_hyperparameter_analysis.png)
+![SVM Decision Boundaries](figures/svm_boundaries.png)
+![SVM C Sensitivity](figures/svm_c_sensitivity.png)
 
 ---
 
-## Task 3: Markowitz Mean-Variance Optimization (CVXPY)
+## 2. Markowitz Mean-Variance Portfolio
 
-Solves the long-only, exact-budget Markowitz QP across a 6-asset universe ($\lambda_{\min}(\Sigma) = 0.001097 > 0$):
+* **Convexity Check:** Minimum covariance eigenvalue $\lambda_{\min}(\Sigma) = 0.002180 > 0$.
+* **Solver Status:** `optimal` (`CLARABEL`) across all 50 risk-aversion steps ($\gamma \in [0.1, 60]$).
+* **Constraint Residuals:** $|\sum w_i - 1| \le 8.88 \times 10^{-16}$, $w_i \ge 0$.
 
-$$\min_{w} \ \gamma \, w^T \Sigma w - \mu^T w \quad \text{s.t.} \quad \sum_{i=1}^6 w_i = 1,\quad w_i \ge 0$$
-
-### Solver Status & Key Portfolios
-
-* **Solver:** `CLARABEL` (`status = optimal` across all 60 frontier sweeps + Global Minimum Variance)
-* **Constraint Verification:** $|\sum w_i - 1| \le 5.77 \times 10^{-15}$, $\min(w_i) \ge 1.07 \times 10^{-8}$
-
-| Portfolio | Expected Return | Volatility | Sharpe ($r_f=2\%$) | Top Allocations |
+| Profile | Return | Volatility | Sharpe ($r_f=2\%$) | Weights (`SPY / EFA / AGG / TLT / GLD`) |
 |---|---:|---:|---:|---|
-| **Global Min Variance** | `4.54%` | `4.83%` | `0.5247` | US Treasuries `83.2%`, US Large Cap `11.8%` |
-| **Max Sharpe ($\gamma=5.109$)** | `6.22%` | `6.34%` | `0.6657` | US Treasuries `47.0%`, Corp Bonds `16.4%`, Tech `15.2%` |
-| **Balanced ($\gamma=2.0$)** | `8.66%` | `11.06%` | `0.6019` | Tech Growth `37.3%`, Corp Bonds `36.4%`, Gold `20.9%` |
+| **Balanced ($\gamma=2.5$)** | `6.99%` | `8.66%` | `0.577` | `46.7% / 0.0% / 30.6% / 5.2% / 17.4%` |
+| **Max Sharpe** | `6.08%` | `6.82%` | `0.599` | `28.8% / 0.0% / 55.5% / 1.5% / 14.1%` |
+| **Defensive ($\gamma=60$)** | `5.00%` | `5.77%` | `0.520` | `7.8% / 0.0% / 82.5% / 0.0% / 9.7%` |
 
-![Efficient Frontier](results/task3_efficient_frontier.png)
-![Allocation Trade-Off](results/task3_allocation_tradeoff.png)
+![Markowitz Frontier](figures/markowitz_frontier.png)
+![Markowitz Weights](figures/markowitz_weights.png)
