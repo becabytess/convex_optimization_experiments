@@ -31,7 +31,7 @@ python portfolio_experiment.py
 
 Trained on standardized Breast Cancer features (`train=426`, `test=143`) across penalties $C \in \{0.1, 0.5, 1, 10, 100\}$:
 
-| $C$ | CVXPY Status (Gap) | `LinearSVC` Conv | CVXPY $(w, b)$ | `LinearSVC` $(w, b)$ | $\|\Delta w\|_2$ / $|\Delta b|$ | Train / Test Acc (Both) |
+| $C$ | CVXPY Status (Gap) | `LinearSVC` Conv | CVXPY $(w, b)$ | `LinearSVC` $(w, b)$ | Weight / Bias Diff | Train / Test Acc (Both) |
 |---:|---|:---:|---|---|---:|---:|
 | `0.1` | `optimal` (`4.80e-09`) | `True` | `([-0.8270, -1.2725], 0.3504)` | `([-0.8154, -1.2689], 0.3353)` | `1.22e-02` / `1.51e-02` | `90.61%` / `92.31%` |
 | `0.5` | `optimal` (`1.20e-07`) | `True` | `([-1.0493, -1.6776], 0.3702)` | `([-1.0180, -1.6683], 0.3673)` | `3.27e-02` / `2.90e-03` | `91.78%` / `92.31%` |
