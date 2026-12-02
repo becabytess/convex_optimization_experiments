@@ -108,6 +108,11 @@ def main():
             f"{abs(qp['b'] - b_svc):9.2e} | {margin:7.4f} | "
             f"{acc_te_qp:6.2%} vs {acc_te_svc:6.2%}"
         )
+        print(
+            f"       weights/bias -> CVXPY: w={np.round(qp['w'], 4)}, b={qp['b']:.4f} | "
+            f"LinearSVC: w={np.round(w_svc, 4)}, b={b_svc:.4f} | "
+            f"Train Acc={acc_tr_qp:.2%}, iters={qp['iters']}, max_viol={qp['max_viol']:.1e}"
+        )
 
     save_svm_figures(X_tr, y_tr, runs, FIG_DIR)
     print(f"\nSaved plots to {FIG_DIR}")

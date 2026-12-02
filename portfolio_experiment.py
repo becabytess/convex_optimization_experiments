@@ -44,11 +44,13 @@ def solve_portfolio(gamma: float):
     return {
         "gamma": gamma,
         "status": prob.status,
+        "solver": prob.solver_stats.solver_name,
         "weights": weights,
         "return": ret,
         "volatility": vol,
         "sharpe": (ret - 0.02) / vol,
         "budget_err": float(abs(np.sum(w.value) - 1.0)),
+        "min_w": float(np.min(w.value)),
     }
 
 
@@ -67,11 +69,17 @@ def main():
     balanced = solve_portfolio(gamma=2.5)
 
     for name, port in [("Balanced (gamma=2.5)", balanced), ("Max Sharpe", max_sharpe), ("Defensive (gamma=60)", min_var)]:
-        print(f"--- {name} | status={port['status']} | budget_err={port['budget_err']:.2e} ---")
+        print(f"--- {name} | status={port['status']} ({port['solver']}) | budget_err={port['budget_err']:.2e} | min_w={port['min_w']:.2e} ---")
         print(f"Return={port['return']:.2%}, Volatility={port['volatility']:.2%}, Sharpe={port['sharpe']:.3f}")
         for asset, wt in zip(ASSETS, port["weights"]):
             print(f"  {asset:<18s}: {wt:6.2%}")
         print()
+
+    print("--- Risk-Return Trade-Off Summary ---")
+    for idx in np.linspace(0, len(frontier) - 1, 6, dtype=int):
+        r = frontier[idx]
+        print(f"gamma={r['gamma']:6.2f} | Return={r['return']:6.2%} | Risk(Vol)={r['volatility']:6.2%} | Sharpe={r['sharpe']:.3f} | {r['status']}")
+    print()
 
     save_markowitz_figures(ASSETS, MU, SIGMA, frontier, balanced, max_sharpe, min_var, FIG_DIR)
     print(f"Saved plots to {FIG_DIR}")
